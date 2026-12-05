@@ -1,0 +1,158 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paleta kao CSS varijable (iste vrijednosti kao u tailwind.config.js) */
+:root {
+  --color-primary-dark: #1e3a5f;
+  --color-primary: #2563eb;
+  --color-bg: #f4f6f9;
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+  --color-surface: #ffffff;
+  --color-text: #1f2937;
+  --color-text-muted: #6b7280;
+  --color-border: #d1d5db;
+}
+
+body {
+  @apply bg-brand-bg text-ink antialiased;
+}
+
+/* ── Uvodna animacija ─────────────────────────────── */
+
+.intro-bg {
+  background:
+    radial-gradient(circle at 30% 20%, rgba(37, 99, 235, 0.35), transparent 55%),
+    radial-gradient(circle at 75% 80%, rgba(22, 163, 74, 0.18), transparent 50%),
+    #1e3a5f;
+}
+
+.intro-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridDrift 6s linear infinite;
+  mask-image: radial-gradient(circle at center, black 30%, transparent 75%);
+}
+
+@keyframes gridDrift {
+  to {
+    background-position: 48px 48px;
+  }
+}
+
+.logo-frame {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: drawFrame 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+}
+
+@keyframes drawFrame {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.logo-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0);
+  animation: growBar 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes growBar {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.intro-letter {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(18px);
+  animation: letterUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes letterUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  opacity: 0;
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+.intro-progress {
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: progressFill 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
+}
+
+@keyframes progressFill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.intro-exit {
+  animation: introExit 0.5s ease-in forwards;
+}
+
+@keyframes introExit {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+/* ── Login ────────────────────────────────────────── */
+
+.login-enter {
+  animation: loginEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes loginEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
