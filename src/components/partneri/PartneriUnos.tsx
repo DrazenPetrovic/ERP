@@ -6,7 +6,6 @@ import { inputKlasa, Odjeljak, Polje, PorukaGreska, PorukaUspjeh } from "../ui/F
 // Šifra se dodjeljuje automatski
 const PRAZNA_FORMA = {
   naziv: "",
-  puniNaziv: "",
   tip: "kupac",
   vrstaLica: "pravno",
   jib: "",
@@ -41,6 +40,10 @@ const ENTITETI = [
   { value: "", label: "Inostranstvo" },
 ];
 
+// Polje pozeleni kad je unesen tačan broj cifara
+const kompletno = (v: string, duzina: number) =>
+  v.length === duzina ? "!border-ok bg-ok/10 focus:!ring-ok/20" : "";
+
 export function PartneriUnos() {
   const [forma, setForma] = useState<Forma>(PRAZNA_FORMA);
   const [cuvanje, setCuvanje] = useState(false);
@@ -50,9 +53,10 @@ export function PartneriUnos() {
   const postavi = <K extends keyof Forma>(polje: K, vrijednost: Forma[K]) =>
     setForma((f) => ({ ...f, [polje]: vrijednost }));
 
-  // Samo cifre za JIB i PDV broj
-  const postaviCifre = (polje: "jib" | "pdvBroj", v: string, max: number) =>
-    postavi(polje, v.replace(/\D/g, "").slice(0, max));
+  // Samo cifre za JIB i PDV broj; kucanje nije ograničeno – polje je zeleno
+  // samo kad je broj cifara tačan, a pogrešna dužina se odbija pri čuvanju
+  const postaviCifre = (polje: "jib" | "pdvBroj", v: string) =>
+    postavi(polje, v.replace(/\D/g, "").slice(0, 30));
 
   const promjenaVrsteLica = (v: string) =>
     setForma((f) => ({ ...f, vrstaLica: v, pdvObveznik: v === "pravno" ? f.pdvObveznik : false }));
@@ -107,27 +111,26 @@ export function PartneriUnos() {
   );
 
   return (
-    <div className="mx-auto my-auto w-3/4 rounded-2xl border border-ink-line/60 bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-semibold text-brand-dark">Unos partnera</h1>
-      <p className="mt-1 text-sm text-ink-muted">Šifra se dodjeljuje automatski.</p>
+    <div className="mx-auto my-auto w-3/4 rounded-2xl border border-ink-line/60 bg-white p-6 shadow-sm">
+      <h1 className="text-xl font-semibold text-brand-dark">Unos partnera</h1>
+      <p className="text-sm text-ink-muted">Šifra se dodjeljuje automatski.</p>
 
       <PorukaUspjeh tekst={uspjeh} />
       <PorukaGreska tekst={greska} />
 
-      <form onSubmit={sacuvaj} className="mt-6 space-y-6">
-        <div className="space-y-4">
-          <Polje label="Naziv partnera" obavezno>
-            <input
-              className={inputKlasa}
-              maxLength={200}
-              value={forma.naziv}
-              onChange={(e) => postavi("naziv", e.target.value)}
-              autoFocus
-            />
-          </Polje>
-          {tekstPolje("puniNaziv", "Puni pravni naziv (za dokumente)", { max: 300 })}
-
-          <div className="grid gap-4 md:grid-cols-2">
+      <form onSubmit={sacuvaj} className="mt-4 space-y-4">
+        <div className="grid gap-3 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <Polje label="Naziv partnera" obavezno>
+              <input
+                className={inputKlasa}
+                maxLength={200}
+                value={forma.naziv}
+                onChange={(e) => postavi("naziv", e.target.value)}
+                autoFocus
+              />
+            </Polje>
+          </div>
             <Polje label="Tip" obavezno>
               <select
                 className={inputKlasa}
@@ -151,25 +154,24 @@ export function PartneriUnos() {
                 <option value="fizicko">Fizičko lice</option>
               </select>
             </Polje>
-          </div>
         </div>
 
         <Odjeljak naslov="Porezni podaci">
-          <div className="grid items-end gap-4 md:grid-cols-3">
+          <div className="grid items-end gap-3 md:grid-cols-3">
             <Polje label="JIB (13 cifara)">
               <input
-                className={`${inputKlasa} font-mono`}
+                className={`${inputKlasa} font-mono ${kompletno(forma.jib, 13)}`}
                 inputMode="numeric"
                 value={forma.jib}
-                onChange={(e) => postaviCifre("jib", e.target.value, 13)}
+                onChange={(e) => postaviCifre("jib", e.target.value)}
               />
             </Polje>
             <Polje label="PDV broj (12 cifara)">
               <input
-                className={`${inputKlasa} font-mono`}
+                className={`${inputKlasa} font-mono ${kompletno(forma.pdvBroj, 12)}`}
                 inputMode="numeric"
                 value={forma.pdvBroj}
-                onChange={(e) => postaviCifre("pdvBroj", e.target.value, 12)}
+                onChange={(e) => postaviCifre("pdvBroj", e.target.value)}
               />
             </Polje>
             <label className="flex items-center gap-2 pb-2 text-sm text-ink">
@@ -185,11 +187,11 @@ export function PartneriUnos() {
         </Odjeljak>
 
         <Odjeljak naslov="Adresa">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-6">
             <div className="md:col-span-3">{tekstPolje("adresa", "Ulica i broj", { max: 200 })}</div>
             {tekstPolje("postanskiBroj", "Poštanski broj", { max: 10 })}
             <div className="md:col-span-2">{tekstPolje("mjesto", "Mjesto", { max: 100 })}</div>
-            <div className="md:col-span-2">
+            <div className="md:col-span-3">
               <Polje label="Entitet">
                 <select
                   className={inputKlasa}
@@ -209,7 +211,7 @@ export function PartneriUnos() {
         </Odjeljak>
 
         <Odjeljak naslov="Kontakt">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-3">
             {tekstPolje("telefon", "Telefon", { max: 50 })}
             {tekstPolje("email", "Email", { max: 150 })}
             {tekstPolje("kontaktOsoba", "Kontakt osoba", { max: 150 })}
@@ -217,9 +219,9 @@ export function PartneriUnos() {
         </Odjeljak>
 
         <Odjeljak naslov="Plaćanje">
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-5">
             {tekstPolje("ziroRacun", "Žiro račun", { max: 30 })}
-            <div className="md:col-span-2">{tekstPolje("banka", "Banka", { max: 100 })}</div>
+            {tekstPolje("banka", "Banka", { max: 100 })}
             {tekstPolje("rokPlacanjaDana", "Rok plaćanja (dana)", { desno: true, max: 3 })}
             {tekstPolje("rabatProcenat", "Rabat %", { desno: true, decimalno: true })}
             {tekstPolje("kreditniLimit", "Kreditni limit (KM)", { desno: true, decimalno: true })}
@@ -229,14 +231,14 @@ export function PartneriUnos() {
         <Polje label="Napomena">
           <textarea
             className={inputKlasa}
-            rows={3}
+            rows={2}
             maxLength={2000}
             value={forma.napomena}
             onChange={(e) => postavi("napomena", e.target.value)}
           />
         </Polje>
 
-        <div className="flex justify-end gap-3 border-t border-ink-line/60 pt-5">
+        <div className="flex justify-end gap-3 border-t border-ink-line/60 pt-4">
           <button
             type="button"
             onClick={ocisti}
