@@ -1,18 +1,20 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { MENI, type StranicaKey } from "../config/meni";
+import { useState, type MouseEvent } from "react";
+import { ChevronDown, SquarePlus } from "lucide-react";
+import type { StavkaMenija, StranicaKey } from "../config/meni";
 
 interface MeniProps {
+  stavke: StavkaMenija[];
   aktivna: StranicaKey;
-  onIzbor: (key: StranicaKey) => void;
+  /** noviTab = otvori u novom tabu (Ctrl+klik, srednji klik ili ikona +) */
+  onIzbor: (key: StranicaKey, noviTab: boolean) => void;
 }
 
-export function Meni({ aktivna, onIzbor }: MeniProps) {
+export function Meni({ stavke, aktivna, onIzbor }: MeniProps) {
   // Na početku je otvorena grupa u kojoj je aktivna stranica
   const [otvorene, setOtvorene] = useState<Set<string>>(
     () =>
       new Set(
-        MENI.filter((s) => s.podmeni?.some((p) => p.key === aktivna)).map((s) => s.naziv),
+        stavke.filter((s) => s.podmeni?.some((p) => p.key === aktivna)).map((s) => s.naziv),
       ),
   );
 
@@ -29,16 +31,26 @@ export function Meni({ aktivna, onIzbor }: MeniProps) {
       aktivno ? "bg-brand text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
     }`;
 
+  const klik = (key: StranicaKey) => (e: MouseEvent) => onIzbor(key, e.ctrlKey || e.metaKey);
+  // Srednji klik (točkić miša) = novi tab, kao u pregledniku
+  const srednjiKlik = (key: StranicaKey) => (e: MouseEvent) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      onIzbor(key, true);
+    }
+  };
+
   return (
     <nav className="flex flex-col gap-1 p-3">
-      {MENI.map((stavka) => {
+      {stavke.map((stavka) => {
         const Ikona = stavka.ikona;
 
         if (!stavka.podmeni) {
           return (
             <button
               key={stavka.naziv}
-              onClick={() => stavka.key && onIzbor(stavka.key)}
+              onClick={(e) => stavka.key && klik(stavka.key)(e)}
+              onAuxClick={(e) => stavka.key && srednjiKlik(stavka.key)(e)}
               className={stavkaKlasa(stavka.key === aktivna)}
             >
               <Ikona className="h-4 w-4" />
@@ -60,13 +72,22 @@ export function Meni({ aktivna, onIzbor }: MeniProps) {
             {otvorena && (
               <div className="ml-7 mt-1 flex flex-col gap-1 border-l border-white/15 pl-2">
                 {stavka.podmeni.map((p) => (
-                  <button
-                    key={p.key}
-                    onClick={() => onIzbor(p.key)}
-                    className={stavkaKlasa(p.key === aktivna)}
-                  >
-                    {p.naziv}
-                  </button>
+                  <div key={p.key} className="group relative">
+                    <button
+                      onClick={klik(p.key)}
+                      onAuxClick={srednjiKlik(p.key)}
+                      className={`${stavkaKlasa(p.key === aktivna)} pr-8`}
+                    >
+                      {p.naziv}
+                    </button>
+                    <button
+                      onClick={() => onIzbor(p.key, true)}
+                      title="Otvori u novom tabu"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-white/60 opacity-0 transition-opacity hover:bg-white/15 hover:text-white group-hover:opacity-100"
+                    >
+                      <SquarePlus className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}

@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { apiGet } from "../../utils/api";
+import { useOdlozeno } from "../../utils/useOdlozeno";
+import { MaliSpiner } from "../ui/Forma";
+import { uStablo, type Grupa } from "./grupe";
 
 interface Artikal {
   id: number;
   sifra: string;
   barkod: string | null;
   naziv: string;
-  tip: string;
+  vrsta_id: number;
+  vrsta: string;
   jedinica_mjere: string;
   grupa: string | null;
   poreska_stopa: string;
@@ -17,18 +21,10 @@ interface Artikal {
   maloprodajna_cijena: string;
   aktivan: number;
 }
-interface Grupa {
+interface VrstaArtikla {
   id: number;
   naziv: string;
 }
-
-const TIPOVI = [
-  { value: "", label: "Svi tipovi" },
-  { value: "roba", label: "Roba" },
-  { value: "usluga", label: "Usluga" },
-  { value: "proizvod", label: "Proizvod" },
-  { value: "materijal", label: "Materijal" },
-];
 
 const formatKM = new Intl.NumberFormat("sr-Latn-BA", {
   minimumFractionDigits: 2,
@@ -42,58 +38,61 @@ const inputKlasa =
 export function ArtikliPregled() {
   const [pretraga, setPretraga] = useState("");
   const [grupaId, setGrupaId] = useState("");
-  const [tip, setTip] = useState("");
+  const [vrstaId, setVrstaId] = useState("");
   const [samoAktivni, setSamoAktivni] = useState(true);
 
   const [grupe, setGrupe] = useState<Grupa[]>([]);
+  const [vrste, setVrste] = useState<VrstaArtikla[]>([]);
   const [artikli, setArtikli] = useState<Artikal[]>([]);
   const [imaJos, setImaJos] = useState(false);
   const [ucitavanje, setUcitavanje] = useState(true);
   const [greska, setGreska] = useState("");
 
   useEffect(() => {
-    apiGet<{ grupe: Grupa[] }>("/api/artikli/sifarnici")
-      .then((s) => setGrupe(s.grupe))
-      .catch(() => {}); // bez grupa filter po grupi samo ostaje prazan
+    apiGet<{ grupe: Grupa[]; vrste: VrstaArtikla[] }>("/api/artikli/sifarnici")
+      .then((s) => {
+        setGrupe(s.grupe);
+        setVrste(s.vrste ?? []);
+      })
+      .catch(() => {}); // bez šifarnika filteri samo ostaju prazni
   }, []);
 
-  // Pretraga kreće 300 ms nakon zadnjeg otkucaja
+  // Otvaranje i filteri – odmah; kucanje u pretrazi – 300 ms nakon zadnjeg otkucaja
+  const trazi = useOdlozeno(pretraga.trim());
+
   useEffect(() => {
     const params = new URLSearchParams();
-    if (pretraga.trim()) params.set("pretraga", pretraga.trim());
+    if (trazi) params.set("pretraga", trazi);
     if (grupaId) params.set("grupaId", grupaId);
-    if (tip) params.set("tip", tip);
+    if (vrstaId) params.set("vrstaId", vrstaId);
     params.set("aktivni", samoAktivni ? "1" : "0");
 
     let otkazano = false;
-    const t = setTimeout(() => {
-      setUcitavanje(true);
-      apiGet<{ artikli: Artikal[]; imaJos: boolean }>(`/api/artikli?${params}`)
-        .then((r) => {
-          if (otkazano) return;
-          setArtikli(r.artikli);
-          setImaJos(r.imaJos);
-          setGreska("");
-        })
-        .catch((e: Error) => !otkazano && setGreska(e.message))
-        .finally(() => !otkazano && setUcitavanje(false));
-    }, 300);
+    setUcitavanje(true);
+    apiGet<{ artikli: Artikal[]; imaJos: boolean }>(`/api/artikli?${params}`)
+      .then((r) => {
+        if (otkazano) return;
+        setArtikli(r.artikli);
+        setImaJos(r.imaJos);
+        setGreska("");
+      })
+      .catch((e: Error) => !otkazano && setGreska(e.message))
+      .finally(() => !otkazano && setUcitavanje(false));
     return () => {
       otkazano = true;
-      clearTimeout(t);
     };
-  }, [pretraga, grupaId, tip, samoAktivni]);
+  }, [trazi, grupaId, vrstaId, samoAktivni]);
 
   return (
     <div className="rounded-2xl border border-ink-line/60 bg-white p-8 shadow-sm">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-brand-dark">Pregled artikala</h1>
+        <h1 className="text-2xl font-semibold text-brand-dark">
+          Pregled artikala
+          <MaliSpiner aktivan={ucitavanje} />
+        </h1>
         <span className="text-sm text-ink-muted">
-          {ucitavanje ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            `${artikli.length}${imaJos ? "+" : ""} artikala`
-          )}
+          {artikli.length}
+          {imaJos ? "+" : ""} artikala
         </span>
       </div>
 
@@ -110,16 +109,17 @@ export function ArtikliPregled() {
         </div>
         <select className={inputKlasa} value={grupaId} onChange={(e) => setGrupaId(e.target.value)}>
           <option value="">Sve grupe</option>
-          {grupe.map((g) => (
+          {uStablo(grupe).map((g) => (
             <option key={g.id} value={g.id}>
-              {g.naziv}
+              {g.putanja}
             </option>
           ))}
         </select>
-        <select className={inputKlasa} value={tip} onChange={(e) => setTip(e.target.value)}>
-          {TIPOVI.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
+        <select className={inputKlasa} value={vrstaId} onChange={(e) => setVrstaId(e.target.value)}>
+          <option value="">Sve vrste</option>
+          {vrste.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.naziv}
             </option>
           ))}
         </select>
@@ -151,6 +151,7 @@ export function ArtikliPregled() {
               <th className="px-3 py-2">Naziv</th>
               <th className="px-3 py-2">Barkod</th>
               <th className="px-3 py-2">JM</th>
+              <th className="px-3 py-2">Vrsta</th>
               <th className="px-3 py-2">Grupa</th>
               <th className="px-3 py-2 text-right">PDV %</th>
               <th className="px-3 py-2 text-right">Nabavna</th>
@@ -177,6 +178,7 @@ export function ArtikliPregled() {
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 font-mono">{a.barkod ?? ""}</td>
                 <td className="px-3 py-2">{a.jedinica_mjere}</td>
+                <td className="px-3 py-2">{a.vrsta}</td>
                 <td className="px-3 py-2">{a.grupa ?? ""}</td>
                 <td className="px-3 py-2 text-right" title={a.poreska_stopa}>
                   {km(a.stopa_pdv)}
@@ -190,7 +192,7 @@ export function ArtikliPregled() {
             ))}
             {!ucitavanje && artikli.length === 0 && !greska && (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-ink-muted">
+                <td colSpan={10} className="px-3 py-8 text-center text-ink-muted">
                   Nema artikala za zadatu pretragu.
                 </td>
               </tr>

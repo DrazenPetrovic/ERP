@@ -9,6 +9,9 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import artikliRoutes from "./routes/artikli.routes.js";
 import partneriRoutes from "./routes/partneri.routes.js";
+import kalkulacijeRoutes from "./routes/kalkulacije.routes.js";
+import mjestaRoutes from "./routes/mjesta.routes.js";
+import grupeArtikalaRoutes from "./routes/grupeArtikala.routes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +31,9 @@ export const createApp = () => {
   app.use("/api/auth", authRoutes);
   app.use("/api/artikli", artikliRoutes);
   app.use("/api/partneri", partneriRoutes);
+  app.use("/api/kalkulacije", kalkulacijeRoutes);
+  app.use("/api/mjesta", mjestaRoutes);
+  app.use("/api/grupe-artikala", grupeArtikalaRoutes);
 
   // Serviranje frontenda u produkciji
   if (env.isProduction) {

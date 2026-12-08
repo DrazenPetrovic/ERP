@@ -6,13 +6,30 @@ import { CheckCircle2 } from "lucide-react";
 export const inputKlasa =
   "w-full rounded-lg border border-ink-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
+/** Mali spiner koji stoji odmah iza labele/naslova na koji se odnosi */
+export function MaliSpiner({ aktivan }: { aktivan: boolean }) {
+  if (!aktivan) return null;
+  // Mirni prsten: svijetli krug + jedan plavi luk, sporo okretanje;
+  // pojavi se tek poslije 250 ms, pa kratka učitavanja ne bljesnu
+  return (
+    <span
+      role="status"
+      aria-label="Učitavanje"
+      className="ml-1.5 inline-block h-3 w-3 animate-spiner-mali rounded-full border-2 border-brand/20 border-t-brand align-[-1px]"
+    />
+  );
+}
+
 export function Polje({
   label,
   obavezno,
+  ucitava = false,
   children,
 }: {
   label: string;
   obavezno?: boolean;
+  /** Podaci za ovo polje se učitavaju – mali spiner iza labele */
+  ucitava?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -20,6 +37,7 @@ export function Polje({
       <span className="mb-1 block text-sm font-medium text-ink">
         {label}
         {obavezno && <span className="text-danger"> *</span>}
+        <MaliSpiner aktivan={ucitava} />
       </span>
       {children}
     </label>

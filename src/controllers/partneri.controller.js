@@ -1,33 +1,34 @@
 import * as PartneriService from "../services/partneri.service.js";
 import {
   tekst,
+  id,
   broj,
   IZNOS_REGEX,
   PROCENAT_REGEX,
-  PREGLED_LIMIT,
+  limitPregleda,
   posaljiGresku,
 } from "../utils/validacija.js";
 
 const TIPOVI = ["kupac", "dobavljac", "kupac_dobavljac"];
 const VRSTE_LICA = ["pravno", "fizicko"];
-const ENTITETI = ["RS", "FBIH", "BD"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const pregled = async (req, res) => {
   const q = req.query;
+  const limit = limitPregleda(q);
   const filteri = {
     pretraga: tekst(q.pretraga, 100),
     // U pregledu se filtrira samo kupac/dobavljac; procedura uključuje i "oba"
     tip: ["kupac", "dobavljac"].includes(q.tip) ? q.tip : null,
     samoAktivni: q.aktivni !== "0",
-    limit: PREGLED_LIMIT + 1,
+    limit: limit + 1,
   };
 
   try {
     const rows = await PartneriService.partneriPregled(req.user.bazaKlijenta, filteri);
     res.json({
-      partneri: rows.slice(0, PREGLED_LIMIT),
-      imaJos: rows.length > PREGLED_LIMIT,
+      partneri: rows.slice(0, limit),
+      imaJos: rows.length > limit,
     });
   } catch (err) {
     posaljiGresku(res, err, "partneri_pregled");
@@ -49,12 +50,11 @@ export const unos = async (req, res) => {
     vrstaLica: b.vrstaLica,
     jib: tekst(b.jib, 13),
     pdvBroj: tekst(b.pdvBroj, 12),
-    pdvObveznik: b.pdvObveznik ? 1 : 0,
+    // PIB (PDV broj, 12 cifara) je osnova ulaska u sistem PDV-a
+    pdvObveznik: /^\d{12}$/.test(String(b.pdvBroj ?? "").trim()) ? 1 : 0,
     adresa: tekst(b.adresa, 200),
-    postanskiBroj: tekst(b.postanskiBroj, 10),
-    mjesto: tekst(b.mjesto, 100),
-    entitet: b.entitet ? b.entitet : null,
-    drzava: (tekst(b.drzava, 2) || "BA").toUpperCase(),
+    // Mjesto iz šifarnika – poštanski broj, entitet i državu procedura uzima iz njega
+    mjestoId: id(b.mjestoId),
     telefon: tekst(b.telefon, 50),
     email: tekst(b.email, 150),
     kontaktOsoba: tekst(b.kontaktOsoba, 150),
@@ -70,8 +70,7 @@ export const unos = async (req, res) => {
     (!partner.naziv && "Naziv partnera je obavezan.") ||
     (!TIPOVI.includes(partner.tip) && "Neispravan tip partnera.") ||
     (!VRSTE_LICA.includes(partner.vrstaLica) && "Neispravna vrsta lica.") ||
-    (partner.entitet && !ENTITETI.includes(partner.entitet) && "Neispravan entitet.") ||
-    (!/^[A-Z]{2}$/.test(partner.drzava) && "Država mora biti oznaka od 2 slova (npr. BA).") ||
+    (!partner.mjestoId && "Izaberite mjesto partnera.") ||
     (partner.jib && !/^\d{13}$/.test(partner.jib) && "JIB mora imati tačno 13 cifara.") ||
     (partner.pdvBroj && !/^\d{12}$/.test(partner.pdvBroj) &&
       "PDV broj mora imati tačno 12 cifara.") ||

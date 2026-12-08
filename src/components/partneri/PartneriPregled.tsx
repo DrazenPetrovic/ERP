@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { apiGet } from "../../utils/api";
-import { PorukaGreska } from "../ui/Forma";
+import { useOdlozeno } from "../../utils/useOdlozeno";
+import { MaliSpiner, PorukaGreska } from "../ui/Forma";
 
 interface Partner {
   id: number;
@@ -10,6 +11,7 @@ interface Partner {
   tip: "kupac" | "dobavljac" | "kupac_dobavljac";
   jib: string | null;
   pdv_broj: string | null;
+  pdv_obveznik: number;
   mjesto: string | null;
   telefon: string | null;
   rok_placanja_dana: number;
@@ -38,42 +40,41 @@ export function PartneriPregled() {
   const [ucitavanje, setUcitavanje] = useState(true);
   const [greska, setGreska] = useState("");
 
-  // Pretraga kreće 300 ms nakon zadnjeg otkucaja
+  // Otvaranje i filteri – odmah; kucanje u pretrazi – 300 ms nakon zadnjeg otkucaja
+  const trazi = useOdlozeno(pretraga.trim());
+
   useEffect(() => {
     const params = new URLSearchParams();
-    if (pretraga.trim()) params.set("pretraga", pretraga.trim());
+    if (trazi) params.set("pretraga", trazi);
     if (tip) params.set("tip", tip);
     params.set("aktivni", samoAktivni ? "1" : "0");
 
     let otkazano = false;
-    const t = setTimeout(() => {
-      setUcitavanje(true);
-      apiGet<{ partneri: Partner[]; imaJos: boolean }>(`/api/partneri?${params}`)
-        .then((r) => {
-          if (otkazano) return;
-          setPartneri(r.partneri);
-          setImaJos(r.imaJos);
-          setGreska("");
-        })
-        .catch((e: Error) => !otkazano && setGreska(e.message))
-        .finally(() => !otkazano && setUcitavanje(false));
-    }, 300);
+    setUcitavanje(true);
+    apiGet<{ partneri: Partner[]; imaJos: boolean }>(`/api/partneri?${params}`)
+      .then((r) => {
+        if (otkazano) return;
+        setPartneri(r.partneri);
+        setImaJos(r.imaJos);
+        setGreska("");
+      })
+      .catch((e: Error) => !otkazano && setGreska(e.message))
+      .finally(() => !otkazano && setUcitavanje(false));
     return () => {
       otkazano = true;
-      clearTimeout(t);
     };
-  }, [pretraga, tip, samoAktivni]);
+  }, [trazi, tip, samoAktivni]);
 
   return (
     <div className="rounded-2xl border border-ink-line/60 bg-white p-8 shadow-sm">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-brand-dark">Pregled partnera</h1>
+        <h1 className="text-2xl font-semibold text-brand-dark">
+          Pregled partnera
+          <MaliSpiner aktivan={ucitavanje} />
+        </h1>
         <span className="text-sm text-ink-muted">
-          {ucitavanje ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            `${partneri.length}${imaJos ? "+" : ""} partnera`
-          )}
+          {partneri.length}
+          {imaJos ? "+" : ""} partnera
         </span>
       </div>
 
@@ -120,6 +121,7 @@ export function PartneriPregled() {
               <th className="px-3 py-2">Tip</th>
               <th className="px-3 py-2">JIB</th>
               <th className="px-3 py-2">PDV broj</th>
+              <th className="px-3 py-2">U sistemu PDV</th>
               <th className="px-3 py-2">Mjesto</th>
               <th className="px-3 py-2">Telefon</th>
               <th className="px-3 py-2 text-right">Rok (dana)</th>
@@ -146,6 +148,15 @@ export function PartneriPregled() {
                 <td className="whitespace-nowrap px-3 py-2">{TIP_NAZIV[p.tip]}</td>
                 <td className="whitespace-nowrap px-3 py-2 font-mono">{p.jib ?? ""}</td>
                 <td className="whitespace-nowrap px-3 py-2 font-mono">{p.pdv_broj ?? ""}</td>
+                <td className="whitespace-nowrap px-3 py-2">
+                  {Number(p.pdv_obveznik) === 1 ? (
+                    <span className="rounded bg-ok/10 px-1.5 py-0.5 text-xs text-ok">Da</span>
+                  ) : (
+                    <span className="rounded bg-brand-bg px-1.5 py-0.5 text-xs text-ink-muted">
+                      Ne
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-2">{p.mjesto ?? ""}</td>
                 <td className="whitespace-nowrap px-3 py-2">{p.telefon ?? ""}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{p.rok_placanja_dana}</td>
@@ -156,7 +167,7 @@ export function PartneriPregled() {
             ))}
             {!ucitavanje && partneri.length === 0 && !greska && (
               <tr>
-                <td colSpan={9} className="px-3 py-8 text-center text-ink-muted">
+                <td colSpan={10} className="px-3 py-8 text-center text-ink-muted">
                   Nema partnera za zadatu pretragu.
                 </td>
               </tr>

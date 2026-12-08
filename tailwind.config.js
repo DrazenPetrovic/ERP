@@ -20,6 +20,15 @@ export default {
           line: "#D1D5DB",
         },
       },
+      // Sporije okretanje (podrazumijevano je 1s – na sitnim ikonama treperi)
+      // i blago pojavljivanje spinera sa zadrškom, da brza učitavanja ne bljeskaju
+      keyframes: {
+        pojava: { from: { opacity: "0" }, to: { opacity: "1" } },
+      },
+      animation: {
+        spin: "spin 1.6s linear infinite",
+        "spiner-mali": "spin 1.6s linear infinite, pojava 300ms ease-out 250ms both",
+      },
       fontFamily: {
         sans: [
           "Inter",

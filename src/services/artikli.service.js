@@ -5,19 +5,20 @@ export const sifarnici = (bazaKlijenta) =>
   withKlijent(bazaKlijenta, async (conn) => ({
     jediniceMjere: await callProcedure(conn, "jedinice_mjere_pregled"),
     poreskeStope: await callProcedure(conn, "poreske_stope_pregled"),
-    grupe: await callProcedure(conn, "grupe_artikala_pregled"),
+    grupe: await callProcedure(conn, "grupe_artikala_pregled", [1]), // samo aktivne (009)
+    vrste: await callProcedure(conn, "vrste_artikala_pregled"),
   }));
 
 /**
  * @param {string} bazaKlijenta
- * @param {{pretraga: string|null, grupaId: number|null, tip: string|null, samoAktivni: boolean, limit: number}} f
+ * @param {{pretraga: string|null, grupaId: number|null, vrstaId: number|null, samoAktivni: boolean, limit: number}} f
  */
 export const artikliPregled = (bazaKlijenta, f) =>
   withKlijent(bazaKlijenta, (conn) =>
     callProcedure(conn, "artikli_pregled", [
       f.pretraga,
       f.grupaId,
-      f.tip,
+      f.vrstaId,
       f.samoAktivni ? 1 : 0,
       f.limit,
     ]),
@@ -36,7 +37,7 @@ export const artikliUnos = (user, a, ip) =>
       a.jedinicaMjereId,
       a.poreskaStopaId,
       a.barkod,
-      a.tip,
+      a.vrstaId,
       a.grupaId,
       a.minZaliha,
       a.opis,

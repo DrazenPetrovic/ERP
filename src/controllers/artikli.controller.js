@@ -4,11 +4,17 @@ import {
   id,
   broj,
   KOLICINA_REGEX,
-  PREGLED_LIMIT,
+  limitPregleda,
   posaljiGresku,
 } from "../utils/validacija.js";
 
-const TIPOVI = ["roba", "usluga", "proizvod", "materijal"];
+// Vrste artikala – fiksni brojevi iz šifarnika vrste_artikala (migracija 008)
+export const VRSTE = { ROBA: 1, SIROVINA: 2, USLUGA: 3 };
+const VRSTE_ID = Object.values(VRSTE);
+const vrstaId = (v) => {
+  const n = Number(v);
+  return VRSTE_ID.includes(n) ? n : null;
+};
 
 export const sifarnici = async (req, res) => {
   try {
@@ -20,22 +26,26 @@ export const sifarnici = async (req, res) => {
 
 export const pregled = async (req, res) => {
   const q = req.query;
+  const limit = limitPregleda(q);
   const filteri = {
     pretraga: tekst(q.pretraga, 100),
     grupaId: q.grupaId ? id(q.grupaId) : null,
-    tip: TIPOVI.includes(q.tip) ? q.tip : null,
+    vrstaId: q.vrstaId ? vrstaId(q.vrstaId) : null,
     samoAktivni: q.aktivni !== "0",
-    limit: PREGLED_LIMIT + 1,
+    limit: limit + 1,
   };
   if (q.grupaId && !filteri.grupaId) {
     return res.status(400).json({ message: "Neispravna grupa artikala." });
+  }
+  if (q.vrstaId && !filteri.vrstaId) {
+    return res.status(400).json({ message: "Neispravna vrsta artikla." });
   }
 
   try {
     const rows = await ArtikliService.artikliPregled(req.user.bazaKlijenta, filteri);
     res.json({
-      artikli: rows.slice(0, PREGLED_LIMIT),
-      imaJos: rows.length > PREGLED_LIMIT,
+      artikli: rows.slice(0, limit),
+      imaJos: rows.length > limit,
     });
   } catch (err) {
     posaljiGresku(res, err, "artikli_pregled");
@@ -53,7 +63,7 @@ export const unos = async (req, res) => {
     jedinicaMjereId: id(b.jedinicaMjereId),
     poreskaStopaId: id(b.poreskaStopaId),
     barkod: tekst(b.barkod, 50),
-    tip: b.tip,
+    vrstaId: vrstaId(b.vrstaId),
     grupaId: b.grupaId ? id(b.grupaId) : null,
     minZaliha,
     opis: tekst(b.opis, 2000),
@@ -61,7 +71,7 @@ export const unos = async (req, res) => {
 
   const greska =
     (!artikal.naziv && "Naziv artikla je obavezan.") ||
-    (!TIPOVI.includes(artikal.tip) && "Neispravan tip artikla.") ||
+    (!artikal.vrstaId && "Izaberite vrstu artikla.") ||
     (!artikal.jedinicaMjereId && "Izaberite jedinicu mjere.") ||
     (!artikal.poreskaStopaId && "Izaberite poresku stopu.") ||
     (b.grupaId && !artikal.grupaId && "Neispravna grupa artikala.") ||

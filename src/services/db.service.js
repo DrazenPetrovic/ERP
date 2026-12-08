@@ -4,6 +4,12 @@ import { dbConfig } from "../config/db.js";
 const POOL_OPTIONS = {
   waitForConnections: true,
   queueLimit: 0,
+  // Baza je udaljena i ide preko SSL-a: nova veza košta ~200–300 ms, a upit
+  // na otvorenoj vezi ~30 ms. Zato se veze drže otvorene 10 min mirovanja
+  // (mysql2 default je 60 s) i šalje se keep-alive da ih ništa usput ne prekine.
+  idleTimeout: 10 * 60 * 1000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 30 * 1000,
   // Datumi se vraćaju kao string iz baze, bez pomjeranja vremenske zone
   dateStrings: true,
 };
@@ -59,11 +65,26 @@ export const withKlijent = async (bazaKlijenta, fn) => {
   }
 };
 
+// Otvori vezu na bazu klijenta unaprijed (npr. odmah po prijavi), da prvi
+// ekran ne čeka uspostavljanje SSL veze. Greška se ignoriše – prvi pravi
+// upit će je prijaviti.
+export const zagrijKlijenta = (bazaKlijenta) => {
+  if (!NAZIV_BAZE_REGEX.test(bazaKlijenta || "")) return;
+  withKlijent(bazaKlijenta, (conn) => conn.ping()).catch(() => {});
+};
+
 // Poziva proceduru i vraća prvi skup redova (CALL vraća [redovi, OkPacket])
 export const callProcedure = async (conn, naziv, params = []) => {
   const placeholders = params.map(() => "?").join(", ");
   const [result] = await conn.execute(`CALL ${naziv}(${placeholders})`, params);
   return Array.isArray(result[0]) ? result[0] : [];
+};
+
+// Kao callProcedure, ali vraća SVE skupove redova (procedure sa više SELECT-a)
+export const callProcedureSkupovi = async (conn, naziv, params = []) => {
+  const placeholders = params.map(() => "?").join(", ");
+  const [result] = await conn.execute(`CALL ${naziv}(${placeholders})`, params);
+  return Array.isArray(result) ? result.filter(Array.isArray) : [];
 };
 
 // Greška iz procedure (SIGNAL SQLSTATE '45000') = poruka namijenjena korisniku

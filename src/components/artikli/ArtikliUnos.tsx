@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Save, X } from "lucide-react";
 import { apiGet, apiPost } from "../../utils/api";
-import { inputKlasa, Polje, PorukaGreska, PorukaUspjeh } from "../ui/Forma";
+import { inputKlasa, MaliSpiner, Polje, PorukaGreska, PorukaUspjeh } from "../ui/Forma";
+import { uStablo, type Grupa } from "./grupe";
 
 interface JedinicaMjere {
   id: number;
@@ -12,7 +13,7 @@ interface PoreskaStopa {
   id: number;
   naziv: string;
 }
-interface Grupa {
+interface VrstaArtikla {
   id: number;
   naziv: string;
 }
@@ -20,6 +21,7 @@ interface Sifarnici {
   jediniceMjere: JedinicaMjere[];
   poreskeStope: PoreskaStopa[];
   grupe: Grupa[];
+  vrste: VrstaArtikla[];
 }
 
 // Šifra se dodjeljuje automatski, cijene se postavljaju kroz kalkulaciju
@@ -28,19 +30,12 @@ const PRAZNA_FORMA = {
   jedinicaMjereId: "",
   poreskaStopaId: "",
   barkod: "",
-  tip: "roba",
+  vrstaId: "1", // 1 = Roba, 2 = Sirovina, 3 = Usluga (vrste_artikala)
   grupaId: "",
   minZaliha: "",
   opis: "",
 };
 type Forma = typeof PRAZNA_FORMA;
-
-const TIPOVI = [
-  { value: "roba", label: "Roba" },
-  { value: "usluga", label: "Usluga" },
-  { value: "proizvod", label: "Proizvod" },
-  { value: "materijal", label: "Materijal" },
-];
 
 export function ArtikliUnos() {
   const [sifarnici, setSifarnici] = useState<Sifarnici | null>(null);
@@ -73,7 +68,7 @@ export function ArtikliUnos() {
       jedinicaMjereId: f.jedinicaMjereId,
       poreskaStopaId: f.poreskaStopaId,
       grupaId: f.grupaId,
-      tip: f.tip,
+      vrstaId: f.vrstaId,
     }));
     setGreska("");
   };
@@ -100,19 +95,16 @@ export function ArtikliUnos() {
 
   return (
     <div className="mx-auto my-auto w-3/4 rounded-2xl border border-ink-line/60 bg-white p-8 shadow-sm">
-      <h1 className="text-2xl font-semibold text-brand-dark">Unos artikla</h1>
+      <h1 className="text-2xl font-semibold text-brand-dark">
+        Unos artikla
+        <MaliSpiner aktivan={!sifarnici && !greska} />
+      </h1>
       <p className="mt-1 text-sm text-ink-muted">
         Šifra se dodjeljuje automatski. Cijene se unose kroz kalkulaciju.
       </p>
 
       <PorukaUspjeh tekst={uspjeh} />
       <PorukaGreska tekst={greska} />
-
-      {!sifarnici && !greska && (
-        <div className="mt-6 flex items-center gap-2 text-sm text-ink-muted">
-          <Loader2 className="h-4 w-4 animate-spin" /> Učitavanje...
-        </div>
-      )}
 
       {sifarnici && (
         <form onSubmit={sacuvaj} className="mt-6 space-y-4">
@@ -162,15 +154,15 @@ export function ArtikliUnos() {
                 onChange={(e) => postavi("barkod", e.target.value)}
               />
             </Polje>
-            <Polje label="Tip" obavezno>
+            <Polje label="Vrsta" obavezno>
               <select
                 className={inputKlasa}
-                value={forma.tip}
-                onChange={(e) => postavi("tip", e.target.value)}
+                value={forma.vrstaId}
+                onChange={(e) => postavi("vrstaId", e.target.value)}
               >
-                {TIPOVI.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
+                {sifarnici.vrste.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.naziv}
                   </option>
                 ))}
               </select>
@@ -183,9 +175,9 @@ export function ArtikliUnos() {
                 onChange={(e) => postavi("grupaId", e.target.value)}
               >
                 <option value="">— bez grupe —</option>
-                {sifarnici.grupe.map((g) => (
+                {uStablo(sifarnici.grupe).map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.naziv}
+                    {g.putanja}
                   </option>
                 ))}
               </select>

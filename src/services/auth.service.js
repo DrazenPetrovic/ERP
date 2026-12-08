@@ -16,6 +16,8 @@ const buildResult = (user) => ({
     imeKorisnika: user.imeKorisnika,
     nazivKlijenta: user.nazivKlijenta,
     uloga: user.uloga,
+    imaVeleprodaju: user.imaVeleprodaju,
+    imaMaloprodaju: user.imaMaloprodaju,
   },
 });
 
@@ -33,6 +35,8 @@ const tryDevLogin = (username, password) => {
     nazivKlijenta: "Demo klijent",
     bazaKlijenta: null,
     uloga: "admin",
+    imaVeleprodaju: true,
+    imaMaloprodaju: true,
   });
 };
 
@@ -75,6 +79,7 @@ export const login = async (username, password, meta = {}) => {
     const [rows] = await conn.execute(
       `SELECT k.id, k.klijent_id, k.korisnicko_ime, k.ime_prezime, k.lozinka_hash,
               k.uloga, kl.naziv AS naziv_klijenta, kl.naziv_baze,
+              kl.ima_veleprodaju, kl.ima_maloprodaju,
               (kl.pretplata_do IS NOT NULL AND kl.pretplata_do < CURDATE()) AS pretplata_istekla
          FROM korisnici k
          JOIN klijenti kl ON kl.id = k.klijent_id
@@ -109,6 +114,8 @@ export const login = async (username, password, meta = {}) => {
       nazivKlijenta: row.naziv_klijenta,
       bazaKlijenta: row.naziv_baze,
       uloga: row.uloga,
+      imaVeleprodaju: Number(row.ima_veleprodaju) === 1,
+      imaMaloprodaju: Number(row.ima_maloprodaju) === 1,
     });
   });
 };

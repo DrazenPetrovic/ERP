@@ -1,21 +1,20 @@
-import { useState, type FormEvent } from "react";
-import { Loader2, Save, X } from "lucide-react";
-import { apiPost } from "../../utils/api";
+import { useEffect, useState, type FormEvent } from "react";
+import { Loader2, Plus, Save, X } from "lucide-react";
+import { apiGet, apiPost } from "../../utils/api";
 import { inputKlasa, Odjeljak, Polje, PorukaGreska, PorukaUspjeh } from "../ui/Forma";
+import { PretragaIzbor } from "../ui/PretragaIzbor";
+import { NAZIV_ENTITETA, NovoMjestoModal, type Drzava, type Mjesto } from "./NovoMjestoModal";
 
-// Šifra se dodjeljuje automatski
+// Šifra se dodjeljuje automatski. Mjesto se bira iz šifarnika (poštanski
+// broj, entitet i država dolaze iz izabranog mjesta).
 const PRAZNA_FORMA = {
   naziv: "",
   tip: "kupac",
   vrstaLica: "pravno",
   jib: "",
   pdvBroj: "",
-  pdvObveznik: true,
+  pdvObveznik: false, // prati PDV broj (12 cifara = u sistemu PDV-a)
   adresa: "",
-  postanskiBroj: "",
-  mjesto: "",
-  entitet: "RS",
-  drzava: "BA",
   telefon: "",
   email: "",
   kontaktOsoba: "",
@@ -33,12 +32,16 @@ const TIPOVI = [
   { value: "dobavljac", label: "Dobavljač" },
   { value: "kupac_dobavljac", label: "Kupac i dobavljač" },
 ];
-const ENTITETI = [
-  { value: "RS", label: "Republika Srpska" },
-  { value: "FBIH", label: "Federacija BiH" },
-  { value: "BD", label: "Brčko distrikt" },
-  { value: "", label: "Inostranstvo" },
-];
+const filtrirajMjesta = (lista: Mjesto[], drzava: string, tekst: string) => {
+  const t = tekst.toLowerCase();
+  return lista
+    .filter(
+      (m) =>
+        m.drzava === drzava &&
+        (!t || m.naziv.toLowerCase().includes(t) || m.postanski_broj.startsWith(t)),
+    )
+    .slice(0, 50);
+};
 
 // Polje pozeleni kad je unesen tačan broj cifara
 const kompletno = (v: string, duzina: number) =>
@@ -50,19 +53,54 @@ export function PartneriUnos() {
   const [greska, setGreska] = useState("");
   const [uspjeh, setUspjeh] = useState("");
 
+  // Šifarnici država i mjesta
+  const [drzave, setDrzave] = useState<Drzava[]>([]);
+  const [mjesta, setMjesta] = useState<Mjesto[] | null>(null);
+  const [drzava, setDrzava] = useState("BA");
+  const [mjesto, setMjesto] = useState<Mjesto | null>(null);
+  const [novoMjesto, setNovoMjesto] = useState(false);
+
+  useEffect(() => {
+    apiGet<{ drzave: Drzava[]; mjesta: Mjesto[] }>("/api/mjesta")
+      .then((r) => {
+        setDrzave(r.drzave);
+        setMjesta(r.mjesta);
+      })
+      .catch((e: Error) => setGreska(e.message));
+  }, []);
+
+  const promjenaDrzave = (d: string) => {
+    setDrzava(d);
+    if (mjesto && mjesto.drzava !== d) setMjesto(null);
+  };
+
+  const dodatoMjesto = (m: Mjesto) => {
+    setMjesta((prev) => [...(prev ?? []), m].sort((a, b) => a.naziv.localeCompare(b.naziv)));
+    setDrzava(m.drzava);
+    setMjesto(m);
+    setNovoMjesto(false);
+  };
+
   const postavi = <K extends keyof Forma>(polje: K, vrijednost: Forma[K]) =>
     setForma((f) => ({ ...f, [polje]: vrijednost }));
 
   // Samo cifre za JIB i PDV broj; kucanje nije ograničeno – polje je zeleno
   // samo kad je broj cifara tačan, a pogrešna dužina se odbija pri čuvanju
-  const postaviCifre = (polje: "jib" | "pdvBroj", v: string) =>
-    postavi(polje, v.replace(/\D/g, "").slice(0, 30));
+  const postaviCifre = (polje: "jib" | "pdvBroj", v: string) => {
+    const cifre = v.replace(/\D/g, "").slice(0, 30);
+    setForma((f) =>
+      polje === "pdvBroj"
+        ? // PIB je osnova ulaska u sistem PDV-a: 12 cifara = u sistemu, inače nije
+          { ...f, pdvBroj: cifre, pdvObveznik: cifre.length === 12 }
+        : { ...f, jib: cifre },
+    );
+  };
 
-  const promjenaVrsteLica = (v: string) =>
-    setForma((f) => ({ ...f, vrstaLica: v, pdvObveznik: v === "pravno" ? f.pdvObveznik : false }));
+  const promjenaVrsteLica = (v: string) => setForma((f) => ({ ...f, vrstaLica: v }));
 
   const ocisti = () => {
     setForma((f) => ({ ...PRAZNA_FORMA, tip: f.tip }));
+    setMjesto(null);
     setGreska("");
   };
 
@@ -82,9 +120,16 @@ export function PartneriUnos() {
       setGreska("PDV broj mora imati tačno 12 cifara.");
       return;
     }
+    if (!mjesto) {
+      setGreska("Izaberite mjesto partnera.");
+      return;
+    }
     setCuvanje(true);
     try {
-      const r = await apiPost<{ partner: { id: number; sifra: string } }>("/api/partneri", forma);
+      const r = await apiPost<{ partner: { id: number; sifra: string } }>("/api/partneri", {
+        ...forma,
+        mjestoId: mjesto.id,
+      });
       setUspjeh(`Partner "${forma.naziv.trim()}" je sačuvan pod šifrom ${r.partner.sifra}.`);
       ocisti();
     } catch (err) {
@@ -174,14 +219,19 @@ export function PartneriUnos() {
                 onChange={(e) => postaviCifre("pdvBroj", e.target.value)}
               />
             </Polje>
-            <label className="flex items-center gap-2 pb-2 text-sm text-ink">
+            <label
+              className="flex items-center gap-2 pb-2 text-sm text-ink"
+              title="Određuje se automatski po PDV broju (12 cifara = u sistemu PDV-a)"
+            >
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-brand"
                 checked={forma.pdvObveznik}
-                onChange={(e) => postavi("pdvObveznik", e.target.checked)}
+                disabled
+                readOnly
               />
               U sistemu PDV-a
+              <span className="text-xs text-ink-muted">(po PDV broju)</span>
             </label>
           </div>
         </Odjeljak>
@@ -189,24 +239,79 @@ export function PartneriUnos() {
         <Odjeljak naslov="Adresa">
           <div className="grid gap-3 md:grid-cols-6">
             <div className="md:col-span-3">{tekstPolje("adresa", "Ulica i broj", { max: 200 })}</div>
-            {tekstPolje("postanskiBroj", "Poštanski broj", { max: 10 })}
-            <div className="md:col-span-2">{tekstPolje("mjesto", "Mjesto", { max: 100 })}</div>
             <div className="md:col-span-3">
-              <Polje label="Entitet">
+              <Polje label="Država" obavezno ucitava={mjesta === null && !greska}>
                 <select
                   className={inputKlasa}
-                  value={forma.entitet}
-                  onChange={(e) => postavi("entitet", e.target.value)}
+                  value={drzava}
+                  onChange={(e) => promjenaDrzave(e.target.value)}
                 >
-                  {ENTITETI.map((en) => (
-                    <option key={en.value} value={en.value}>
-                      {en.label}
+                  {drzave.length === 0 && <option value="BA">Bosna i Hercegovina</option>}
+                  {drzave.map((d) => (
+                    <option key={d.oznaka} value={d.oznaka}>
+                      {d.naziv}
                     </option>
                   ))}
                 </select>
               </Polje>
             </div>
-            {tekstPolje("drzava", "Država (oznaka)", { max: 2 })}
+            <div className="md:col-span-3">
+              <Polje label="Mjesto" obavezno ucitava={mjesta === null && !greska}>
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <PretragaIzbor<Mjesto>
+                      izabrano={mjesto}
+                      oznaka={(m) => `${m.postanski_broj ? `${m.postanski_broj} ` : ""}${m.naziv}`}
+                      ucitaj={async (t) => filtrirajMjesta(mjesta ?? [], drzava, t)}
+                      lokalno={(t) => (mjesta ? filtrirajMjesta(mjesta, drzava, t) : null)}
+                      prikaz={(m) => (
+                        <div className="flex justify-between gap-3">
+                          <span>{m.naziv}</span>
+                          <span className="font-mono text-ink-muted">{m.postanski_broj}</span>
+                        </div>
+                      )}
+                      onIzbor={setMjesto}
+                      placeholder="Pretraga po nazivu ili poštanskom broju"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNovoMjesto(true)}
+                    disabled={mjesta === null}
+                    title="Mjesta nema u listi – dodaj novo"
+                    className="flex shrink-0 items-center gap-1 rounded-lg border border-ink-line px-3 text-sm text-ink hover:bg-brand-bg disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4" /> Novo
+                  </button>
+                </div>
+              </Polje>
+            </div>
+            <div className="md:col-span-1">
+              <Polje label="Poštanski broj">
+                <input
+                  className={`${inputKlasa} bg-brand-bg`}
+                  readOnly
+                  tabIndex={-1}
+                  value={mjesto?.postanski_broj ?? ""}
+                />
+              </Polje>
+            </div>
+            <div className="md:col-span-2">
+              <Polje label="Entitet">
+                <input
+                  className={`${inputKlasa} bg-brand-bg`}
+                  readOnly
+                  tabIndex={-1}
+                  value={
+                    mjesto
+                      ? mjesto.entitet
+                        ? NAZIV_ENTITETA[mjesto.entitet]
+                        : "Inostranstvo"
+                      : ""
+                  }
+                />
+              </Polje>
+            </div>
           </div>
         </Odjeljak>
 
@@ -256,6 +361,15 @@ export function PartneriUnos() {
           </button>
         </div>
       </form>
+
+      {novoMjesto && (
+        <NovoMjestoModal
+          drzave={drzave}
+          drzava={drzava}
+          onSacuvano={dodatoMjesto}
+          onZatvori={() => setNovoMjesto(false)}
+        />
+      )}
     </div>
   );
 }

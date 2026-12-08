@@ -21,7 +21,7 @@ Naziv proizvoda je **OKVIR** (naziv "erp" je zauzet za vlasnikovu firmu). Naziv 
 3. **Nema tajni u kodu**: lozinke, ključevi i podaci za bazu idu u `.env` (koji je u `.gitignore`). U repo ide samo `.env.example`.
 4. **Sve promjene baze kroz migracije** (numerisani SQL fajlovi). Nikad ručno mijenjati strukturu na produkciji.
 5. **Novac**: uvijek `DECIMAL(15,2)` (ili `DECIMAL(15,4)` za cijene po jedinici), nikad `FLOAT`/`DOUBLE`.
-6. **Datumi**: u bazi `DATETIME` u UTC; u prikazu format `dd.mm.yyyy`.
+6. **Datumi**: u bazi `DATETIME` u UTC; **svi datumi se prikazuju kao `dd.mm.yyyy`** – i u tabelama/tekstu (`datum()` iz `src/utils/brojevi.ts`) i u poljima za unos (komponenta `src/components/ui/DatumPolje.tsx`). Nikad `<input type="date">` direktno, jer on prikazuje format po jeziku preglednika.
 7. **Ne briše se ništa iz poslovnih dokumenata** (fakture, otpremnice, uplate): koristi se storniranje ili `deleted_at` (soft delete).
 8. **Audit log**: svaka izmjena važnih podataka bilježi ko, kada i šta je promijenio.
 9. **Prava pristupa po ulogama** (admin klijenta, knjigovođa, magacioner, ...), provjera na serveru, ne samo u interfejsu.

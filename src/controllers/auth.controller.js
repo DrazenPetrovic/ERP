@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import * as AuthService from "../services/auth.service.js";
+import { zagrijKlijenta } from "../services/db.service.js";
 import { recordFailedLogin, clearFailedLogins } from "../middleware/loginLimiter.js";
 
 const COOKIE_OPTIONS = {
@@ -50,6 +51,8 @@ export const login = async (req, res) => {
   }
 
   clearFailedLogins(req);
+  // Veza na bazu klijenta se otvara dok se prikazuje animacija nakon prijave
+  zagrijKlijenta(jwt.decode(result.token)?.bazaKlijenta);
   res.cookie("authToken", result.token, {
     ...COOKIE_OPTIONS,
     maxAge: 8 * 60 * 60 * 1000,
@@ -63,6 +66,7 @@ export const verify = (req, res) => {
     if (!token) return res.status(401).json({ authenticated: false });
 
     const u = jwt.verify(token, env.JWT_SECRET);
+    zagrijKlijenta(u.bazaKlijenta);
     return res.json({
       authenticated: true,
       user: {
@@ -70,6 +74,9 @@ export const verify = (req, res) => {
         imeKorisnika: u.imeKorisnika,
         nazivKlijenta: u.nazivKlijenta,
         uloga: u.uloga,
+        // Stari tokeni (prije master 005) nemaju ove podatke – tada je sve uključeno
+        imaVeleprodaju: u.imaVeleprodaju !== false,
+        imaMaloprodaju: u.imaMaloprodaju !== false,
       },
     });
   } catch {
