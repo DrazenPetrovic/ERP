@@ -24,17 +24,22 @@ export function Polje({
   label,
   obavezno,
   ucitava = false,
+  centar = false,
   children,
 }: {
   label: string;
   obavezno?: boolean;
+  /** Labela centrirana iznad polja (uska polja u redu za unos) */
+  centar?: boolean;
   /** Podaci za ovo polje se učitavaju – mali spiner iza labele */
   ucitava?: boolean;
   children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-ink">
+      <span
+        className={`mb-1 block text-sm font-medium text-ink ${centar ? "text-center" : ""}`}
+      >
         {label}
         {obavezno && <span className="text-danger"> *</span>}
         <MaliSpiner aktivan={ucitava} />
@@ -44,7 +49,13 @@ export function Polje({
   );
 }
 
-export function Odjeljak({ naslov, children }: { naslov: string; children: ReactNode }) {
+export function Odjeljak({
+  naslov,
+  children,
+}: {
+  naslov: string;
+  children: ReactNode;
+}) {
   return (
     <section>
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -67,5 +78,9 @@ export function PorukaUspjeh({ tekst }: { tekst: string }) {
 
 export function PorukaGreska({ tekst }: { tekst: string }) {
   if (!tekst) return null;
-  return <div className="mt-4 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{tekst}</div>;
+  return (
+    <div className="mt-4 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">
+      {tekst}
+    </div>
+  );
 }

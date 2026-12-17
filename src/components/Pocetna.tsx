@@ -10,8 +10,17 @@ import { ArtikliPregled } from "./artikli/ArtikliPregled";
 import { GrupeArtikalaPregled } from "./artikli/GrupeArtikalaPregled";
 import { PartneriUnos } from "./partneri/PartneriUnos";
 import { PartneriPregled } from "./partneri/PartneriPregled";
+import { KarticePartneraPregled } from "./partneri/KarticePartneraPregled";
 import { KalkulacijeUnos } from "./kalkulacije/KalkulacijeUnos";
 import { KalkulacijePregled } from "./kalkulacije/KalkulacijePregled";
+import { KarticeArtikalaPregled } from "./artikli/KarticeArtikalaPregled";
+import { PocetnaStanjaPregled } from "./pocetnaStanja/PocetnaStanjaPregled";
+import { RacuniUnos } from "./racuni/RacuniUnos";
+import { RacuniPregled } from "./racuni/RacuniPregled";
+import { ZalihePregled } from "./magacini/ZalihePregled";
+import { TransferiUnos } from "./transferi/TransferiUnos";
+import { TransferiPregled } from "./transferi/TransferiPregled";
+import { NivelacijePregled } from "./nivelacije/NivelacijePregled";
 
 interface PocetnaProps {
   user: User;
@@ -34,6 +43,28 @@ const prikaziStranicu = (key: StranicaKey, imaVP: boolean, imaMP: boolean) => {
       return <KalkulacijeUnos vrsta="MP" />;
     case "kalkulacije_pregled":
       return <KalkulacijePregled imaVP={imaVP} imaMP={imaMP} />;
+    case "transferi_unos":
+      return <TransferiUnos />;
+    case "transferi_pregled":
+      return <TransferiPregled />;
+    case "nivelacije_pregled":
+      return <NivelacijePregled />;
+    case "racuni_vp_unos":
+      return <RacuniUnos vrsta="VP" />;
+    case "racuni_mp_unos":
+      return <RacuniUnos vrsta="MP" />;
+    case "racuni_pregled":
+      return <RacuniPregled imaVP={imaVP} imaMP={imaMP} />;
+    case "racuni_storno":
+      return <RacuniPregled imaVP={imaVP} imaMP={imaMP} zaStorno />;
+    case "zalihe_pregled":
+      return <ZalihePregled imaVP={imaVP} imaMP={imaMP} />;
+    case "kartice_artikala_pregled":
+      return <KarticeArtikalaPregled />;
+    case "kartice_partnera_pregled":
+      return <KarticePartneraPregled />;
+    case "pocetna_stanja_pregled":
+      return <PocetnaStanjaPregled />;
     case "artikli_unos":
       return <ArtikliUnos />;
     case "artikli_pregled":

@@ -12,6 +12,13 @@ import partneriRoutes from "./routes/partneri.routes.js";
 import kalkulacijeRoutes from "./routes/kalkulacije.routes.js";
 import mjestaRoutes from "./routes/mjesta.routes.js";
 import grupeArtikalaRoutes from "./routes/grupeArtikala.routes.js";
+import magaciniRoutes from "./routes/magacini.routes.js";
+import pocetnaStanjaRoutes from "./routes/pocetnaStanja.routes.js";
+import karticeRoutes from "./routes/kartice.routes.js";
+import racuniRoutes from "./routes/racuni.routes.js";
+import esirRoutes from "./routes/esir.routes.js";
+import transferiRoutes from "./routes/transferi.routes.js";
+import nivelacijeRoutes from "./routes/nivelacije.routes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -34,6 +41,13 @@ export const createApp = () => {
   app.use("/api/kalkulacije", kalkulacijeRoutes);
   app.use("/api/mjesta", mjestaRoutes);
   app.use("/api/grupe-artikala", grupeArtikalaRoutes);
+  app.use("/api/magacini", magaciniRoutes);
+  app.use("/api/pocetna-stanja", pocetnaStanjaRoutes);
+  app.use("/api/kartice", karticeRoutes);
+  app.use("/api/racuni", racuniRoutes);
+  app.use("/api/esir", esirRoutes);
+  app.use("/api/transferi", transferiRoutes);
+  app.use("/api/nivelacije", nivelacijeRoutes);
 
   // Serviranje frontenda u produkciji
   if (env.isProduction) {

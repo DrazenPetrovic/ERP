@@ -1,0 +1,18 @@
+Bitno za dalje
+Pogled magacin_promet u bazi skuplja sva kretanja robe.
+ Iz njega čitaju i kartica i preračun zaliha.
+ Kad budemo pravili račune, otpremnice i ostale dokumente, svaki novi dokument moram dodati u taj pogled.
+ Inače ga kartica i zalihe neće vidjeti.
+
+Isto važi za pogled partneri_promet (kartica partnera): svaki dokument koji
+mijenja dug/potraživanje partnera mora se dodati u njega.
+
+Stanje (migracija 012_racuni.sql):
+ - magacin_promet: početna stanja, kalkulacije, računi (RAC = izlaz robe)
+ - partneri_promet: početna stanja, kalkulacije, zavisni troškovi,
+   računi (RAC) i naplata odmah (NAPL – sve osim virmana)
+ - Sljedeći dokumenti (otpremnice, uplate, izvodi, nivelacije...) se
+   dodaju u ove poglede u svojoj migraciji (CREATE OR REPLACE VIEW sa
+   SVIM dijelovima, ne samo novim).
+
+ESIR: podešavanja po klijentu su u .env_esir (vidi .env_esir.example).

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { apiGet } from "../../utils/api";
-import { cijena, km } from "../../utils/brojevi";
+import { cijena, km, kol } from "../../utils/brojevi";
 import { useOdlozeno } from "../../utils/useOdlozeno";
 import { inputKlasa } from "../ui/Forma";
 import { Modal } from "../ui/Modal";
@@ -18,12 +18,21 @@ export function ArtikalIzborModal({
   artikli,
   jeVP,
   naKalkulaciji,
+  oznakaVec = "na kalkulaciji",
+  prikaziZalihu = false,
+  ucitaj,
   onIzbor,
   onZatvori,
 }: {
   artikli: Artikal[] | null;
   jeVP: boolean;
   naKalkulaciji: Set<number>;
+  /** Tekst oznake za artikle koji su već izabrani (npr. "već uneseno") */
+  oznakaVec?: string;
+  /** Kolona "Zaliha" umjesto "Zadnja nabavna" (račun) */
+  prikaziZalihu?: boolean;
+  /** Pretraga na serveru kad lista nije učitana (podrazumijevano /api/artikli) */
+  ucitaj?: (tekst: string) => Promise<Artikal[]>;
   onIzbor: (a: Artikal) => void;
   onZatvori: () => void;
 }) {
@@ -39,13 +48,20 @@ export function ArtikalIzborModal({
     setUcitava(true);
     const p = new URLSearchParams({ aktivni: "1" });
     if (traziOdlozeno) p.set("pretraga", traziOdlozeno);
-    apiGet<{ artikli: Artikal[] }>(`/api/artikli?${p}`)
-      .then((r) => !otkazano && setSServera(r.artikli.filter(imaZalihu)))
+    (ucitaj
+      ? ucitaj(traziOdlozeno)
+      : apiGet<{ artikli: Artikal[] }>(`/api/artikli?${p}`).then((r) =>
+          r.artikli.filter(imaZalihu),
+        )
+    )
+      .then((lista) => !otkazano && setSServera(lista))
       .catch(() => !otkazano && setSServera([]))
       .finally(() => !otkazano && setUcitava(false));
     return () => {
       otkazano = true;
     };
+    // ucitaj se namjerno ne prati – mijenja se na svakom renderu roditelja
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artikli, traziOdlozeno]);
 
   const lista = useMemo(() => {
@@ -98,7 +114,9 @@ export function ArtikalIzborModal({
               <th className="px-3 py-2">Barkod</th>
               <th className="px-3 py-2">JM</th>
               <th className="px-3 py-2 text-right">PDV %</th>
-              <th className="px-3 py-2 text-right">Zadnja nabavna</th>
+              <th className="px-3 py-2 text-right">
+                {prikaziZalihu ? "Zaliha" : "Zadnja nabavna"}
+              </th>
               <th className="px-3 py-2 text-right">{nazivProdajne}</th>
             </tr>
           </thead>
@@ -110,7 +128,7 @@ export function ArtikalIzborModal({
                   key={a.id}
                   onClick={() => onIzbor(a)}
                   onMouseEnter={() => setAktivni(i)}
-                  title={vec ? "Artikal je već na kalkulaciji" : undefined}
+                  title={vec ? `Artikal je ${oznakaVec}` : undefined}
                   className={`cursor-pointer border-t border-ink-line/40 ${
                     i === aktivni ? "bg-brand/10" : ""
                   } ${vec ? "text-ink-muted" : "text-ink"}`}
@@ -120,7 +138,7 @@ export function ArtikalIzborModal({
                     {a.naziv}
                     {vec && (
                       <span className="ml-2 rounded bg-brand-bg px-1.5 py-0.5 text-xs font-normal">
-                        na kalkulaciji
+                        {oznakaVec}
                       </span>
                     )}
                   </td>
@@ -128,7 +146,15 @@ export function ArtikalIzborModal({
                   <td className="px-3 py-1.5">{a.jedinica_mjere}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">{km(a.stopa_pdv)}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {cijena(a.nabavna_cijena)}
+                    {!prikaziZalihu ? (
+                      cijena(a.nabavna_cijena)
+                    ) : Number(a.vodi_zalihu) === 0 ? (
+                      <span className="text-ink-muted">usluga</span>
+                    ) : (
+                      <span className={Number(a.zaliha ?? 0) > 0 ? "" : "text-danger"}>
+                        {kol(a.zaliha ?? 0)}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-1.5 text-right font-medium tabular-nums">
                     {cijena(jeVP ? a.veleprodajna_cijena : a.maloprodajna_cijena)}

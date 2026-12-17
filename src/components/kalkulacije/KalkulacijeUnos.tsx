@@ -226,7 +226,7 @@ export function KalkulacijeUnos({ vrsta }: { vrsta: Vrsta }) {
     setUnos(PRAZAN_UNOS);
     setIzmjenaKljuc(null);
     setGreskaStavke("");
-    setTimeout(() => artikalRef.current?.focus(), 0);
+    // Fokus se namjerno ne vraća u Artikal – operater sam bira gdje nastavlja
   };
 
   const dodajStavku = () => {
@@ -485,7 +485,6 @@ export function KalkulacijeUnos({ vrsta }: { vrsta: Vrsta }) {
                       prikaz={prikazPartnera}
                       onIzbor={izaberiDobavljaca}
                       placeholder="Pretraga po nazivu, šifri ili JIB-u"
-                      autoFocus
                     />
                   </div>
                   <button

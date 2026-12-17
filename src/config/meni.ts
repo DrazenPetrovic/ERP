@@ -1,4 +1,12 @@
-import { FileInput, Home, Package, Users, type LucideIcon } from "lucide-react";
+import {
+  FileInput,
+  FileOutput,
+  Home,
+  Package,
+  Users,
+  Warehouse,
+  type LucideIcon,
+} from "lucide-react";
 
 // Ključ stranice = <objekat>_<radnja> (vidi CLAUDE.md, "Konvencija naziva")
 export type StranicaKey =
@@ -8,13 +16,25 @@ export type StranicaKey =
   | "grupe_artikala_pregled"
   | "partneri_unos"
   | "partneri_pregled"
+  | "kartice_partnera_pregled"
   | "kalkulacije_vp_unos"
   | "kalkulacije_mp_unos"
-  | "kalkulacije_pregled";
+  | "kalkulacije_pregled"
+  | "transferi_unos"
+  | "transferi_pregled"
+  | "racuni_vp_unos"
+  | "racuni_mp_unos"
+  | "racuni_pregled"
+  | "racuni_storno"
+  | "zalihe_pregled"
+  | "nivelacije_pregled"
+  | "pocetna_stanja_pregled"
+  | "kartice_artikala_pregled";
 
 // Stavka vezana za veleprodaju/maloprodaju prikazuje se samo klijentu
 // koji tu vrstu ima uključenu (okvir_master.klijenti.ima_veleprodaju / ima_maloprodaju)
-export type VrstaProdaje = "VP" | "MP";
+// "VP_MP" = samo klijent koji ima obje vrste (npr. transfer VP → MP)
+export type VrstaProdaje = "VP" | "MP" | "VP_MP";
 
 export interface StavkaPodmenija {
   naziv: string;
@@ -46,6 +66,7 @@ export const MENI: StavkaMenija[] = [
     podmeni: [
       { naziv: "Unos partnera", key: "partneri_unos" },
       { naziv: "Pregled partnera", key: "partneri_pregled" },
+      { naziv: "Kartica partnera", key: "kartice_partnera_pregled" },
     ],
   },
   {
@@ -55,6 +76,28 @@ export const MENI: StavkaMenija[] = [
       { naziv: "Kalkulacija VP", key: "kalkulacije_vp_unos", samoZa: "VP" },
       { naziv: "Kalkulacija MP", key: "kalkulacije_mp_unos", samoZa: "MP" },
       { naziv: "Pregled kalkulacija", key: "kalkulacije_pregled" },
+      { naziv: "Transfer VP → MP", key: "transferi_unos", samoZa: "VP_MP" },
+      { naziv: "Pregled transfera", key: "transferi_pregled", samoZa: "VP_MP" },
+    ],
+  },
+  {
+    naziv: "Izlazi",
+    ikona: FileOutput,
+    podmeni: [
+      { naziv: "Račun VP", key: "racuni_vp_unos", samoZa: "VP" },
+      { naziv: "Račun MP", key: "racuni_mp_unos", samoZa: "MP" },
+      { naziv: "Pregled računa", key: "racuni_pregled" },
+      { naziv: "Storno računa", key: "racuni_storno" },
+    ],
+  },
+  {
+    naziv: "Magacin",
+    ikona: Warehouse,
+    podmeni: [
+      { naziv: "Stanje zaliha", key: "zalihe_pregled" },
+      { naziv: "Kartica artikla", key: "kartice_artikala_pregled" },
+      { naziv: "Pregled nivelacija", key: "nivelacije_pregled" },
+      { naziv: "Početna stanja", key: "pocetna_stanja_pregled" },
     ],
   },
 ];
@@ -76,7 +119,9 @@ export const meniZaKlijenta = (imaVP: boolean, imaMP: boolean): StavkaMenija[] =
       ? {
           ...s,
           podmeni: s.podmeni.filter(
-            (p) => !p.samoZa || (p.samoZa === "VP" ? imaVP : imaMP),
+            (p) =>
+              !p.samoZa ||
+              (p.samoZa === "VP" ? imaVP : p.samoZa === "MP" ? imaMP : imaVP && imaMP),
           ),
         }
       : s,

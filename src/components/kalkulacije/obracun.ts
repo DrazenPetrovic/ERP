@@ -17,10 +17,14 @@ export interface Artikal {
   maloprodajna_cijena: string;
   vrsta_id?: number;
   vodi_zalihu?: number; // 0 = usluga – ne ide na kalkulaciju
+  zaliha?: string; // stanje u izabranom magacinu (račun)
+  prosjecna_nabavna?: string; // prosječna nabavna u magacinu računa (najniža VP osnova)
+  fiskalna_oznaka?: string;
 }
 
 /** Na kalkulaciju idu samo artikli sa zalihom (roba, sirovina) */
-export const imaZalihu = (a: Artikal) => a.vodi_zalihu === undefined || Number(a.vodi_zalihu) === 1;
+export const imaZalihu = (a: Artikal) =>
+  a.vodi_zalihu === undefined || Number(a.vodi_zalihu) === 1;
 
 export interface Partner {
   id: number;
@@ -35,6 +39,7 @@ export interface Partner {
   drzava?: string | null;
   pdv_obveznik: number;
   rok_placanja_dana: number;
+  rabat_procenat?: string;
 }
 
 /** Ino partner = država nije BiH (dok procedura ne vraća državu: bez entiteta) */
@@ -118,8 +123,11 @@ export interface Zbir {
   pdvUMpc: number;
 }
 
-export const fakturnaCijena = (cijena: number, rabat: number, akcijski: number) =>
-  round(((cijena * (100 - rabat)) / 100) * ((100 - akcijski) / 100), 4);
+export const fakturnaCijena = (
+  cijena: number,
+  rabat: number,
+  akcijski: number,
+) => round(((cijena * (100 - rabat)) / 100) * ((100 - akcijski) / 100), 4);
 
 const n = (v: string) => {
   const x = uBroj(v);
@@ -128,15 +136,25 @@ const n = (v: string) => {
 
 /** Iznos stavke troška (bez PDV-a) koji ulazi u nabavnu cijenu */
 export const iznosTroska = (t: StavkaTroska) => (t.samoPdv ? 0 : n(t.iznos));
-export const pdvTroska = (t: StavkaTroska) => (t.obracunPdv === "bez" ? 0 : n(t.iznosPdv));
+export const pdvTroska = (t: StavkaTroska) =>
+  t.obracunPdv === "bez" ? 0 : n(t.iznosPdv);
 /** Ino PDV se ne plaća partneru */
 export const zaPlacanjeTroska = (t: StavkaTroska) =>
   iznosTroska(t) + (t.obracunPdv === "ino" ? 0 : pdvTroska(t));
 
 export const zbirRacuna = (r: RacunTroska) => ({
-  iznos: round(r.stavke.reduce((z, s) => z + iznosTroska(s), 0), 2),
-  pdv: round(r.stavke.reduce((z, s) => z + pdvTroska(s), 0), 2),
-  zaPlacanje: round(r.stavke.reduce((z, s) => z + zaPlacanjeTroska(s), 0), 2),
+  iznos: round(
+    r.stavke.reduce((z, s) => z + iznosTroska(s), 0),
+    2,
+  ),
+  pdv: round(
+    r.stavke.reduce((z, s) => z + pdvTroska(s), 0),
+    2,
+  ),
+  zaPlacanje: round(
+    r.stavke.reduce((z, s) => z + zaPlacanjeTroska(s), 0),
+    2,
+  ),
 });
 
 /**
@@ -179,37 +197,41 @@ export function obracunaj(
   const ukVrijednost = osnove.reduce((z, o) => z + o.vrijednost, 0);
   const ukKolicina = osnove.reduce((z, o) => z + o.kolicina, 0);
 
-  const redovi: RedObracuna[] = osnove.map(({ s, kolicina, fc, vrijednost }) => {
-    const stopa = Number(s.artikal.stopa_pdv) || 0;
-    const udio =
-      opsti === 0
-        ? 0
-        : ukVrijednost > 0
-          ? (opsti * vrijednost) / ukVrijednost
-          : ukKolicina > 0
-            ? (opsti * kolicina) / ukKolicina
-            : 0;
-    const trosak = (vezani.get(s.artikal.id) ?? 0) + udio;
-    const ztJed = kolicina > 0 ? round(trosak / kolicina, 4) : 0;
-    const nabavna = round(fc + ztJed, 4);
-    const prodajna = n(s.prodajna);
-    const prodajnaBezPdv = vrsta === "MP" ? prodajna / (1 + stopa / 100) : prodajna;
-    const razlika = prodajnaBezPdv - nabavna;
-    return {
-      stavka: s,
-      kolicina,
-      stopa,
-      fakturnaCijena: fc,
-      fakturnaVrijednost: vrijednost,
-      troskoviPoJedinici: ztJed,
-      nabavnaCijena: nabavna,
-      nabavnaVrijednost: round(kolicina * nabavna, 2),
-      prodajna,
-      prodajnaVrijednost: round(kolicina * prodajna, 2),
-      razlika,
-      marzaProcenat: nabavna > 0 && prodajna > 0 ? (razlika / nabavna) * 100 : null,
-    };
-  });
+  const redovi: RedObracuna[] = osnove.map(
+    ({ s, kolicina, fc, vrijednost }) => {
+      const stopa = Number(s.artikal.stopa_pdv) || 0;
+      const udio =
+        opsti === 0
+          ? 0
+          : ukVrijednost > 0
+            ? (opsti * vrijednost) / ukVrijednost
+            : ukKolicina > 0
+              ? (opsti * kolicina) / ukKolicina
+              : 0;
+      const trosak = (vezani.get(s.artikal.id) ?? 0) + udio;
+      const ztJed = kolicina > 0 ? round(trosak / kolicina, 4) : 0;
+      const nabavna = round(fc + ztJed, 4);
+      const prodajna = n(s.prodajna);
+      const prodajnaBezPdv =
+        vrsta === "MP" ? prodajna / (1 + stopa / 100) : prodajna;
+      const razlika = prodajnaBezPdv - nabavna;
+      return {
+        stavka: s,
+        kolicina,
+        stopa,
+        fakturnaCijena: fc,
+        fakturnaVrijednost: vrijednost,
+        troskoviPoJedinici: ztJed,
+        nabavnaCijena: nabavna,
+        nabavnaVrijednost: round(kolicina * nabavna, 2),
+        prodajna,
+        prodajnaVrijednost: round(kolicina * prodajna, 2),
+        razlika,
+        marzaProcenat:
+          nabavna > 0 && prodajna > 0 ? (razlika / nabavna) * 100 : null,
+      };
+    },
+  );
 
   const bezRabata = round(
     osnove.reduce((z, o) => z + round(o.kolicina * n(o.s.cijena), 2), 0),
@@ -218,15 +240,25 @@ export function obracunaj(
   const fakturna = round(ukVrijednost, 2);
   const pdv = pdvSeDuguje
     ? round(
-        redovi.reduce((z, r) => z + round((r.kolicina * r.fakturnaCijena * r.stopa) / 100, 2), 0),
+        redovi.reduce(
+          (z, r) =>
+            z + round((r.kolicina * r.fakturnaCijena * r.stopa) / 100, 2),
+          0,
+        ),
         2,
       )
     : 0;
-  const prodajna = round(redovi.reduce((z, r) => z + r.prodajnaVrijednost, 0), 2);
+  const prodajna = round(
+    redovi.reduce((z, r) => z + r.prodajnaVrijednost, 0),
+    2,
+  );
   const prodajnaBezPdv =
     vrsta === "MP"
       ? round(
-          redovi.reduce((z, r) => z + round(r.prodajnaVrijednost / (1 + r.stopa / 100), 2), 0),
+          redovi.reduce(
+            (z, r) => z + round(r.prodajnaVrijednost / (1 + r.stopa / 100), 2),
+            0,
+          ),
           2,
         )
       : prodajna;
