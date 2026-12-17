@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { LogOut, X } from "lucide-react";
 import { BRAND } from "../config/brand";
 import { meniZaKlijenta, nazivStranice, type StranicaKey } from "../config/meni";
+import { PocetnaEkran } from "./PocetnaEkran";
 import type { User } from "../utils/auth";
 import { Logo } from "./Logo";
 import { Meni } from "./Meni";
@@ -76,16 +77,7 @@ const prikaziStranicu = (key: StranicaKey, imaVP: boolean, imaMP: boolean) => {
     case "partneri_pregled":
       return <PartneriPregled />;
     default:
-      return (
-        <div className="rounded-2xl border border-ink-line/60 bg-white p-8 shadow-sm">
-          <h1 className="text-2xl font-semibold text-brand-dark">Početna</h1>
-          <p className="mt-2 text-ink-muted">Izaberite stavku iz menija.</p>
-          <p className="mt-4 text-sm text-ink-muted">
-            Za otvaranje u novom tabu: Ctrl + klik, srednji klik ili ikona{" "}
-            <span className="font-semibold">+</span> pored stavke menija.
-          </p>
-        </div>
-      );
+      return <PocetnaEkran />;
   }
 };
 

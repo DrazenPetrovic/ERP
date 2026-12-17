@@ -1,4 +1,4 @@
-import { withKlijent, callProcedure, callProcedureSkupovi } from "./db.service.js";
+import { withKlijent, withMaster, callProcedure, callProcedureSkupovi } from "./db.service.js";
 import { esirInvoiceType, esirSamoJson, esirUredjaj } from "../config/esir.js";
 
 // Artikli sa zalihom u izabranom magacinu (izbor artikla na računu)
@@ -34,6 +34,29 @@ const detaljiNaVezi = async (conn, id) => {
 // Zaglavlje i stavke jednog računa (null ako ne postoji)
 export const racuniDetalji = (bazaKlijenta, id) =>
   withKlijent(bazaKlijenta, (conn) => detaljiNaVezi(conn, id));
+
+/**
+ * Podaci za štampu: račun i stavke iz baze klijenta, firma (zaglavlje
+ * računa) i ime operatera koji je račun izdao iz okvir_master. Firma i
+ * operater se traže samo za klijenta prijavljenog korisnika.
+ */
+export const racuniStampa = async (user, id) => {
+  const d = await racuniDetalji(user.bazaKlijenta, id);
+  if (!d) return null;
+  const { firma, fakturisao } = await withMaster(async (conn) => {
+    const [f] = await conn.execute(
+      `SELECT naziv, jib, pdv_broj, adresa, grad, telefon, email
+         FROM klijenti WHERE id = ?`,
+      [user.klijentId ?? 0],
+    );
+    const [k] = await conn.execute(
+      `SELECT ime_prezime FROM korisnici WHERE id = ? AND klijent_id = ?`,
+      [d.racun.created_by ?? 0, user.klijentId ?? 0],
+    );
+    return { firma: f[0] ?? null, fakturisao: k[0]?.ime_prezime ?? null };
+  });
+  return { ...d, firma, fakturisao };
+};
 
 const ip45 = (ip) => ip?.slice(0, 45) ?? null;
 

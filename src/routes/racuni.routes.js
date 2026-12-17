@@ -13,6 +13,7 @@ const IZDAVANJE = ["admin", "komercijala", "magacioner", "knjigovodja", "korisni
 router.get("/", RacuniController.pregled);
 router.get("/artikli", RacuniController.artikli);
 router.get("/:id", RacuniController.detalji);
+router.get("/:id/stampa", RacuniController.stampa);
 router.post("/", requireUloga(...IZDAVANJE), RacuniController.unos);
 router.get("/:id/esir-zahtjev", requireUloga(...IZDAVANJE), RacuniController.esirZahtjev);
 router.post("/:id/fiskalizacija", requireUloga(...IZDAVANJE), RacuniController.fiskalizacija);

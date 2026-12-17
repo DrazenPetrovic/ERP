@@ -122,6 +122,13 @@ export function KalkulacijeUnos({ vrsta }: { vrsta: Vrsta }) {
   const [greska, setGreska] = useState("");
   const [uspjeh, setUspjeh] = useState("");
 
+  // Poruka o zaključenoj kalkulaciji se sama skloni poslije 5 s
+  useEffect(() => {
+    if (!uspjeh) return;
+    const t = setTimeout(() => setUspjeh(""), 5000);
+    return () => clearTimeout(t);
+  }, [uspjeh]);
+
   const magacini = useMemo(
     () =>
       (sifarnici?.magacini ?? []).filter(

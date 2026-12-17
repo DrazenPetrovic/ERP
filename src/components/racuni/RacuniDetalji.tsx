@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Loader2, Send, Undo2 } from "lucide-react";
+import { ExternalLink, Loader2, Printer, Send, Undo2 } from "lucide-react";
 import { apiGet, apiPost } from "../../utils/api";
 import { cijena, datum, km, kol } from "../../utils/brojevi";
 import { PorukaGreska, PorukaUspjeh } from "../ui/Forma";
 import { Modal } from "../ui/Modal";
 import { EsirFiskalizacija } from "./EsirFiskalizacija";
+import { RacuniStampa } from "./RacuniStampa";
 import { FiskalniZnak, type FiskalniStatus } from "./RacuniPregled";
 import { nazivNacina } from "./obracunRacuna";
 
@@ -84,6 +85,8 @@ export function RacuniDetalji({
   const [potvrdaStorna, setPotvrdaStorna] = useState(false);
   const [storniranje, setStorniranje] = useState(false);
   const [fiskalizacija, setFiskalizacija] = useState<{ id: number; oznaka: string } | null>(null);
+  const [stampa, setStampa] = useState(false);
+  const zatvoriStampu = useCallback(() => setStampa(false), []);
 
   const ucitaj = useCallback(() => {
     apiGet<Detalji>(`/api/racuni/${id}`)
@@ -260,15 +263,30 @@ export function RacuniDetalji({
                 v={String(Number(r.osnovica) - Number(r.nabavna_vrijednost))}
               />
             </dl>
-            {moguStorno && (
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setPotvrdaStorna(true)}
-                className="flex items-center gap-2 rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10"
+                onClick={() => setStampa(true)}
+                disabled={stampa}
+                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand/90 disabled:opacity-60"
               >
-                <Undo2 className="h-4 w-4" /> Storniraj račun
+                {stampa ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Printer className="h-4 w-4" />
+                )}
+                Štampaj (A4)
               </button>
-            )}
+              {moguStorno && (
+                <button
+                  type="button"
+                  onClick={() => setPotvrdaStorna(true)}
+                  className="flex items-center gap-2 rounded-lg border border-danger px-4 py-2 text-sm font-medium text-danger hover:bg-danger/10"
+                >
+                  <Undo2 className="h-4 w-4" /> Storniraj račun
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -309,6 +327,8 @@ export function RacuniDetalji({
           </div>
         </Modal>
       )}
+
+      {stampa && <RacuniStampa id={id} onZatvori={zatvoriStampu} onGreska={setGreska} />}
 
       {fiskalizacija && (
         <EsirFiskalizacija

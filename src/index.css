@@ -19,6 +19,25 @@ body {
   @apply bg-brand-bg text-ink antialiased;
 }
 
+/* ── Štampa iz preglednika (kad print servis nije pokrenut) ──
+   PrintModal stavlja dokument u #print-root; pri štampi se vidi samo on. */
+#print-root {
+  display: none;
+}
+
+@media print {
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
+  }
+  #print-root * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 /* ── Uvodna animacija ─────────────────────────────── */
 
 .intro-bg {

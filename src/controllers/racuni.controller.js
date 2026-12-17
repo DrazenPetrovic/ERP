@@ -79,6 +79,19 @@ export const detalji = async (req, res) => {
   }
 };
 
+// Podaci za štampu računa (A4): račun, stavke, firma klijenta i ko je fakturisao
+export const stampa = async (req, res) => {
+  const racunId = id(req.params.id);
+  if (!racunId) return res.status(400).json({ message: "Neispravan račun." });
+  try {
+    const d = await RacuniService.racuniStampa(req.user, racunId);
+    if (!d) return res.status(404).json({ message: "Račun ne postoji." });
+    res.json(d);
+  } catch (err) {
+    posaljiGresku(res, err, "racuni_stampa");
+  }
+};
+
 // Provjera jedne stavke; vraća [greška, stavka]
 // Cijena se ne prima – procedura uzima VPC/MPC artikla. MP nema rabata.
 // VP: operater šalje ILI rabat ILI osnovu (osnova ima prednost);
