@@ -19,6 +19,7 @@ import racuniRoutes from "./routes/racuni.routes.js";
 import esirRoutes from "./routes/esir.routes.js";
 import transferiRoutes from "./routes/transferi.routes.js";
 import nivelacijeRoutes from "./routes/nivelacije.routes.js";
+import servisiRoutes from "./routes/servisi.routes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -48,6 +49,7 @@ export const createApp = () => {
   app.use("/api/esir", esirRoutes);
   app.use("/api/transferi", transferiRoutes);
   app.use("/api/nivelacije", nivelacijeRoutes);
+  app.use("/api/servisi", servisiRoutes);
 
   // Serviranje frontenda u produkciji
   if (env.isProduction) {

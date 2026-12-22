@@ -22,6 +22,8 @@ import { ZalihePregled } from "./magacini/ZalihePregled";
 import { TransferiUnos } from "./transferi/TransferiUnos";
 import { TransferiPregled } from "./transferi/TransferiPregled";
 import { NivelacijePregled } from "./nivelacije/NivelacijePregled";
+import { ServisiUnos } from "./servisi/ServisiUnos";
+import { ServisiPregled } from "./servisi/ServisiPregled";
 
 interface PocetnaProps {
   user: User;
@@ -76,6 +78,12 @@ const prikaziStranicu = (key: StranicaKey, imaVP: boolean, imaMP: boolean) => {
       return <PartneriUnos />;
     case "partneri_pregled":
       return <PartneriPregled />;
+    case "servisi_unos":
+      return <ServisiUnos />;
+    case "servisi_zatvaranje":
+      return <ServisiPregled zaZatvaranje />;
+    case "servisi_pregled":
+      return <ServisiPregled />;
     default:
       return <PocetnaEkran />;
   }
@@ -89,7 +97,11 @@ export function Pocetna({ user, onLogout }: PocetnaProps) {
   const [aktivniId, setAktivniId] = useState(1);
   const imaVP = user.imaVeleprodaju !== false;
   const imaMP = user.imaMaloprodaju !== false;
-  const meni = useMemo(() => meniZaKlijenta(imaVP, imaMP), [imaVP, imaMP]);
+  const imaServis = user.imaServis === true;
+  const meni = useMemo(
+    () => meniZaKlijenta(imaVP, imaMP, imaServis),
+    [imaVP, imaMP, imaServis],
+  );
 
   const aktivni = tabovi.find((t) => t.id === aktivniId) ?? tabovi[0];
 

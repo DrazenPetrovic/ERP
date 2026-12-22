@@ -8,6 +8,7 @@ export interface User {
   uloga: string;
   imaVeleprodaju?: boolean;
   imaMaloprodaju?: boolean;
+  imaServis?: boolean;
 }
 
 type SignInResult =

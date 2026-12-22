@@ -5,6 +5,7 @@ import {
   Package,
   Users,
   Warehouse,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,7 +30,10 @@ export type StranicaKey =
   | "zalihe_pregled"
   | "nivelacije_pregled"
   | "pocetna_stanja_pregled"
-  | "kartice_artikala_pregled";
+  | "kartice_artikala_pregled"
+  | "servisi_unos"
+  | "servisi_zatvaranje"
+  | "servisi_pregled";
 
 // Stavka vezana za veleprodaju/maloprodaju prikazuje se samo klijentu
 // koji tu vrstu ima uključenu (okvir_master.klijenti.ima_veleprodaju / ima_maloprodaju)
@@ -47,6 +51,8 @@ export interface StavkaMenija {
   ikona: LucideIcon;
   key?: StranicaKey; // stavka bez podmenija
   podmeni?: StavkaPodmenija[];
+  /** Grupa samo za klijente sa modulom Servis (okvir_master.klijenti.ima_servis) */
+  samoServis?: boolean;
 }
 
 export const MENI: StavkaMenija[] = [
@@ -100,6 +106,16 @@ export const MENI: StavkaMenija[] = [
       { naziv: "Početna stanja", key: "pocetna_stanja_pregled" },
     ],
   },
+  {
+    naziv: "Servis",
+    ikona: Wrench,
+    samoServis: true,
+    podmeni: [
+      { naziv: "Prijem uređaja", key: "servisi_unos" },
+      { naziv: "Zatvaranje naloga", key: "servisi_zatvaranje" },
+      { naziv: "Pregled servisa", key: "servisi_pregled" },
+    ],
+  },
 ];
 
 /** Naziv stranice za tab (iz menija) */
@@ -112,9 +128,13 @@ export const nazivStranice = (key: StranicaKey): string => {
   return key;
 };
 
-/** Meni bez stavki za vrstu prodaje koju klijent nema */
-export const meniZaKlijenta = (imaVP: boolean, imaMP: boolean): StavkaMenija[] =>
-  MENI.map((s) =>
+/** Meni bez stavki za vrstu prodaje / module koje klijent nema */
+export const meniZaKlijenta = (
+  imaVP: boolean,
+  imaMP: boolean,
+  imaServis: boolean,
+): StavkaMenija[] =>
+  MENI.filter((s) => !s.samoServis || imaServis).map((s) =>
     s.podmeni
       ? {
           ...s,

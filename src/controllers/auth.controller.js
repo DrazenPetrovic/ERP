@@ -77,6 +77,8 @@ export const verify = (req, res) => {
         // Stari tokeni (prije master 005) nemaju ove podatke – tada je sve uključeno
         imaVeleprodaju: u.imaVeleprodaju !== false,
         imaMaloprodaju: u.imaMaloprodaju !== false,
+        // Servis je uključen samo kad je izričito upisan u token (master 006)
+        imaServis: u.imaServis === true,
       },
     });
   } catch {
