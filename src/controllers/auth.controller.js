@@ -8,6 +8,7 @@ const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.isProduction,
   sameSite: "lax",
+  path: env.BASE_PATH,
 };
 
 export const login = async (req, res) => {

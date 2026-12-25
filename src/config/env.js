@@ -13,6 +13,9 @@ export const env = {
   NODE_ENV,
   isProduction,
   FRONTEND_URL: process.env.FRONTEND_URL || "http://localhost:5180",
+  // Pod-putanja na domenu (npr. /extramobil); "/" = korijen. Koristi se za
+  // putanju cookie-ja, da se ne sudara sa drugim aplikacijama na istom domenu.
+  BASE_PATH: (process.env.BASE_PATH || "").replace(/\/+$/, "") || "/",
   JWT_SECRET: process.env.JWT_SECRET || "dev-only-secret-ne-koristiti-u-produkciji",
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "8h",
   // Privremeni korisnik za razvoj – nikad aktivan u produkciji

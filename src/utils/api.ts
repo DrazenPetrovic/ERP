@@ -1,5 +1,7 @@
-// Prazno = isti server (Vite proxy u razvoju, Express u produkciji)
-const API_URL = import.meta.env.VITE_API_URL || "";
+// Isti server (Vite proxy u razvoju, Express u produkciji). Kad aplikacija
+// radi na pod-putanji (BASE_PATH, npr. /extramobil), zahtjevi idu na
+// /extramobil/api/... – BASE_URL je "/" ili "/extramobil/".
+export const API_URL = (import.meta.env.VITE_API_URL || import.meta.env.BASE_URL).replace(/\/+$/, "");
 
 // Poziv backenda sa cookie-jem za prijavu. Greška nosi poruku sa servera.
 const request = async <T>(url: string, init?: RequestInit): Promise<T> => {

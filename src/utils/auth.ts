@@ -1,5 +1,4 @@
-// Prazno = isti server (Vite proxy u razvoju, Express u produkciji)
-const API_URL = import.meta.env.VITE_API_URL || "";
+import { API_URL } from "./api";
 
 export interface User {
   username: string;
